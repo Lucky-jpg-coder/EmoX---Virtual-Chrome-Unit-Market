@@ -163,7 +163,7 @@
       <div id="auctionGrid" class="grid"></div>
     </section>
     <section id="tab-limited" class="hidden">
-      <div class="card"><h2 class="card-title">Limited Shop</h2><p class="muted">Strict global quantities: 🎅 150, ☃️ 75, 🎃 10 • 🎟️ Free until Jan 5 (1 per player).</p></div>
+      <div class="card"><h2 class="card-title">Limited Shop</h2><p class="muted">Strict global quantities: 🎅 150, ☃️ 75, 🎃 10 • 🔔 Free until Jan 5 (1 per player).</p></div>
       <div id="limitedGrid" class="grid"></div>
     </section>
     <section id="tab-chests" class="hidden">
@@ -216,6 +216,7 @@
       </div>
     </section>
   </main>
+  <div style="text-align:center;color:#f3e8ff;font-size:13px;font-weight:700;letter-spacing:0.4px;padding:6px 0 12px;text-shadow:0 0 12px rgba(192,132,252,0.75);">Happy New Year!</div>
   <nav class="bottom-nav">
     <button class="nav-btn active" type="button" data-tab="auction"><span>🏷️</span><span>Auction</span></button>
     <button class="nav-btn" type="button" data-tab="limited"><span id="limitedFreeBadge" class="nav-badge">Free!</span><span>👑</span><span>Limited</span></button>
@@ -251,7 +252,7 @@
       { id:'santa', name:'Father Christmas', emoji:'🎅', rarity:'Limited', price:10000000, supply:150 },
       { id:'snowman', name:'Snowman', emoji:'☃️', rarity:'Limited', price:100000000, supply:75 },
       { id:'pumpkin', name:'Pumpkin', emoji:'🎃', rarity:'Limited', price:250000000, supply:10 },
-      { id:'press_here_pass', name:'Press Here Limited', emoji:'🎟️', rarity:'Limited', price:0, promoFree:true }
+      { id:'press_here_pass', name:'Christmas Bell', emoji:'🔔', rarity:'Limited', price:0, promoFree:true }
     ];
     const CHESTS = [
       { id:'chest_common', name:'Common Chest', rarity:'Common', chance:100, price:10 },
@@ -342,7 +343,7 @@
         if (state.claimedPromoFree) return toast('Already claimed (1 per player)');
         state.claimedPromoFree = true;
         state.inventory[id] = (state.inventory[id] || 0) + 1;
-        saveState(); renderAll(); return toast('Claimed Free Limited! 🎟️');
+        saveState(); renderAll(); return toast('Claimed Christmas Bell! 🔔');
       }
       const left = state.limitedRemaining[id] ?? 0;
       if (left <= 0 || state.balance < item.price) return toast('Cannot buy');
