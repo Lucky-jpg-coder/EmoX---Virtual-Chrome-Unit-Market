@@ -99,9 +99,17 @@
     .cups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 360px; margin: 12px auto; }
     .cup { padding: 18px 8px; background: var(--cell-bg) center center / cover no-repeat, var(--panel-2); border: 2px solid var(--neon-bright); border-radius: 14px; font-size: 28px; text-align: center; cursor: pointer; }
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; background: rgba(6, 12, 26, 0.96); border-top: 1.5px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px; }
-    .nav-btn { background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+    .nav-btn { position: relative; background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
     .nav-btn * { pointer-events: none; }
     .nav-btn.active { color: #fff; background: rgba(168, 85, 247, 0.28); border-radius: 10px; border: 1px solid var(--neon-bright); transform: translateY(-2px); }
+    .nav-badge {
+      position: absolute; top: -4px; right: 4px;
+      background: linear-gradient(90deg, #f472b6, #a855f7);
+      color: #fff; font-size: 9px; font-weight: 900; line-height: 1;
+      padding: 2px 5px; border-radius: 999px;
+      box-shadow: 0 0 8px rgba(244, 114, 182, 0.8);
+      border: 1px solid #fdf4ff;
+    }
     .toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 120; background: #1a0d3d; border: 1.5px solid var(--neon-bright); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; display: none; }
     .chest-modal { position: fixed; inset: 0; z-index: 200; background: rgba(4, 7, 18, 0.88); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 18px; }
     .chest-modal.open { display: flex; }
@@ -155,7 +163,7 @@
       <div id="auctionGrid" class="grid"></div>
     </section>
     <section id="tab-limited" class="hidden">
-      <div class="card"><h2 class="card-title">Limited Shop</h2><p class="muted">Strict global quantities: 🎅 150, ☃️ 75, 🎃 10.</p></div>
+      <div class="card"><h2 class="card-title">Limited Shop</h2><p class="muted">Strict global quantities: 🎅 150, ☃️ 75, 🎃 10 • 🎟️ Free until Jan 5 (1 per player).</p></div>
       <div id="limitedGrid" class="grid"></div>
     </section>
     <section id="tab-chests" class="hidden">
@@ -204,13 +212,13 @@
         <div id="ballCups" class="cups"></div>
         <div class="row" style="justify-content:center;">
           <button class="btn btn-primary" id="ballClaim" style="max-width:220px;" disabled>Claim Reward</button>
-        </div>
+                  </div>
       </div>
     </section>
   </main>
   <nav class="bottom-nav">
     <button class="nav-btn active" type="button" data-tab="auction"><span>🏷️</span><span>Auction</span></button>
-    <button class="nav-btn" type="button" data-tab="limited"><span>👑</span><span>Limited</span></button>
+    <button class="nav-btn" type="button" data-tab="limited"><span id="limitedFreeBadge" class="nav-badge">Free!</span><span>👑</span><span>Limited</span></button>
     <button class="nav-btn" type="button" data-tab="chests"><span>🪎</span><span>Chests</span></button>
     <button class="nav-btn" type="button" data-tab="inventory"><span>🎒</span><span>Inventory</span></button>
     <button class="nav-btn" type="button" data-tab="games"><span>🎮</span><span>Games</span></button>
@@ -242,7 +250,8 @@
       { id:'demon', name:'Demon', emoji:'😈', rarity:'Insane', price:1000000 },
       { id:'santa', name:'Father Christmas', emoji:'🎅', rarity:'Limited', price:10000000, supply:150 },
       { id:'snowman', name:'Snowman', emoji:'☃️', rarity:'Limited', price:100000000, supply:75 },
-      { id:'pumpkin', name:'Pumpkin', emoji:'🎃', rarity:'Limited', price:250000000, supply:10 }
+      { id:'pumpkin', name:'Pumpkin', emoji:'🎃', rarity:'Limited', price:250000000, supply:10 },
+      { id:'press_here_pass', name:'Press Here Limited', emoji:'🎟️', rarity:'Limited', price:0, promoFree:true }
     ];
     const CHESTS = [
       { id:'chest_common', name:'Common Chest', rarity:'Common', chance:100, price:10 },
@@ -256,7 +265,7 @@
     const STORAGE_KEY = 'emox_state_v1';
     const todayKey = () => { const d=new Date(); return `${d.getUTCFullYear()}-${d.getUTCMonth()+1}-${d.getUTCDate()}`; };
     const defaultState = () => ({
-      balance:50, inventory:{ smile:2, cry:1, chest_common:1 }, limitedRemaining:{ santa:150, snowman:75, pumpkin:10 },
+      balance:50, inventory:{ smile:2, cry:1, chest_common:1 }, limitedRemaining:{ santa:150, snowman:75, pumpkin:10 }, claimedPromoFree:false,
       listings:[
         { id:'l1', seller:'MarketBot', itemId:'laugh', price:6 },
         { id:'l2', seller:'MarketBot', itemId:'tired', price:18 },
@@ -303,8 +312,45 @@
     }
     window.buyListing = id => { const idx = state.listings.findIndex(l => l.id === id); if (idx < 0) return; const l = state.listings[idx]; if (state.balance < l.price) return toast('Not enough 🪙'); state.balance -= l.price; state.inventory[l.itemId] = (state.inventory[l.itemId] || 0) + 1; state.listings.splice(idx, 1); saveState(); renderAll(); toast('Bought! 🎉'); };
     document.getElementById('listBtn').onclick = () => { const itemId = document.getElementById('sellSelect').value; const price = parseInt(document.getElementById('sellPrice').value, 10); if (!itemId || !state.inventory[itemId] || !price || price < 1) return toast('Check item & price'); state.inventory[itemId] -= 1; if (state.inventory[itemId] <= 0) delete state.inventory[itemId]; state.listings.unshift({ id:'l_'+Date.now(), seller:'You', itemId, price }); document.getElementById('sellPrice').value = ''; saveState(); renderAll(); toast('Listed! 🏷️'); };
-    function renderLimited() { document.getElementById('limitedGrid').innerHTML = ITEMS.filter(i => i.rarity === 'Limited').map(i => { const left = state.limitedRemaining[i.id] ?? i.supply; return `<div class="item-card rare" style="--rarity:${RARITIES.Limited}"><div class="item-top"><span>Limited</span><span>${left}/${i.supply}</span></div><div class="emoji-box">${i.emoji}</div><div class="item-name">${i.name}</div><div class="item-price">${i.price.toLocaleString()} 🪙</div><button class="btn btn-primary" ${left<=0?'disabled':''} onclick="buyLimited('${i.id}')">${left<=0?'Sold Out':'Buy Limited'}</button></div>`; }).join(''); }
-    window.buyLimited = id => { const item = ITEMS.find(i => i.id === id); const left = state.limitedRemaining[id] ?? 0; if (!item || left <= 0 || state.balance < item.price) return toast('Cannot buy'); state.balance -= item.price; state.limitedRemaining[id] = left - 1; state.inventory[id] = (state.inventory[id] || 0) + 1; saveState(); renderAll(); toast('Bought! 👑'); };
+    const isPromoFreeActive = () => new Date() < new Date(Date.UTC(2027, 0, 5, 0, 0, 0));
+    function renderLimitedBadge() {
+      const el = document.getElementById('limitedFreeBadge');
+      if (!el) return;
+      const show = isPromoFreeActive() && !state.claimedPromoFree;
+      el.style.display = show ? 'inline-block' : 'none';
+    }
+    function renderLimited() {
+      renderLimitedBadge();
+      document.getElementById('limitedGrid').innerHTML = ITEMS.filter(i => i.rarity === 'Limited').map(i => {
+        if (i.promoFree) {
+          const active = isPromoFreeActive();
+          const claimed = !!state.claimedPromoFree;
+          const statusText = claimed ? 'Claimed' : (active ? 'Until Jan 5' : 'Ended');
+          const btnText = claimed ? 'Already Claimed' : (active ? 'Claim Free!' : 'Promo Ended');
+          const disabled = claimed || !active;
+          return `<div class="item-card rare" style="--rarity:${RARITIES.Limited}"><div class="item-top"><span>Free Limited</span><span>${statusText}</span></div><div class="emoji-box">${i.emoji}</div><div class="item-name">${i.name}</div><div class="item-price">FREE 🪙</div><button class="btn btn-primary" ${disabled?'disabled':''} onclick="buyLimited('${i.id}')">${btnText}</button></div>`;
+        }
+        const left = state.limitedRemaining[i.id] ?? i.supply;
+        return `<div class="item-card rare" style="--rarity:${RARITIES.Limited}"><div class="item-top"><span>Limited</span><span>${left}/${i.supply}</span></div><div class="emoji-box">${i.emoji}</div><div class="item-name">${i.name}</div><div class="item-price">${i.price.toLocaleString()} 🪙</div><button class="btn btn-primary" ${left<=0?'disabled':''} onclick="buyLimited('${i.id}')">${left<=0?'Sold Out':'Buy Limited'}</button></div>`;
+      }).join('');
+    }
+    window.buyLimited = id => {
+      const item = ITEMS.find(i => i.id === id);
+      if (!item) return toast('Cannot buy');
+      if (item.promoFree) {
+        if (!isPromoFreeActive()) return toast('Promo ended');
+        if (state.claimedPromoFree) return toast('Already claimed (1 per player)');
+        state.claimedPromoFree = true;
+        state.inventory[id] = (state.inventory[id] || 0) + 1;
+        saveState(); renderAll(); return toast('Claimed Free Limited! 🎟️');
+      }
+      const left = state.limitedRemaining[id] ?? 0;
+      if (left <= 0 || state.balance < item.price) return toast('Cannot buy');
+      state.balance -= item.price;
+      state.limitedRemaining[id] = left - 1;
+      state.inventory[id] = (state.inventory[id] || 0) + 1;
+      saveState(); renderAll(); toast('Bought! 👑');
+    };
     const isChestInStock = c => { const now = new Date(); const seed = now.getUTCFullYear()*1000000 + (now.getUTCMonth()+1)*10000 + now.getUTCDate()*100 + now.getUTCHours(); const h = Math.abs(Math.sin(seed*9301 + c.price*49297)*10000) % 100; return c.chance >= 100 || h < c.chance; };
     function renderChests() { document.getElementById('chestsGrid').innerHTML = CHESTS.map(c => { const ok = isChestInStock(c); return `<div class="item-card rare" style="--rarity:${RARITIES[c.rarity]}"><div class="item-top"><span>${c.rarity}</span><span>${c.chance}%</span></div><div class="emoji-box">🪎</div><div class="item-name">${c.name}</div><div class="item-price">${c.price.toLocaleString()} 🪙</div><button class="btn btn-primary" ${!ok?'disabled':''} onclick="buyChest('${c.id}')">${ok?'Buy Chest':'Out of Stock'}</button></div>`; }).join(''); }
     window.buyChest = id => { const c = CHESTS.find(x => x.id === id); if (!c || !isChestInStock(c) || state.balance < c.price) return toast('Cannot buy'); state.balance -= c.price; state.inventory[c.id] = (state.inventory[c.id] || 0) + 1; saveState(); renderAll(); toast('Added 🪎'); };
